@@ -1,0 +1,429 @@
+{
+  "type": "vector.function",
+  "description": "Ranks candidate libraries by production readiness and stability. Evaluates track record, version stability, bug responsiveness, test coverage, edge case handling, production adoption, and regression discipline. Returns a probability distribution where higher scores indicate greater reliability for the specified project context.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for ranking software libraries by production readiness and stability. Provide context and candidate libraries to compare.",
+    "properties": {
+      "context": {
+        "type": "string",
+        "description": "Description of the project and its stability/reliability requirements. Examples: 'medical device system requiring zero downtime', 'startup MVP prioritizing speed', 'high-frequency trading system', 'content management system with long-lived deployments'. This anchors the evaluation in real-world constraints."
+      },
+      "items": {
+        "type": "array",
+        "description": "Array of candidate libraries to rank by production readiness. Each item can be a text description (library name, README excerpt, documentation) or a composite array combining multiple text descriptions.",
+        "minItems": 2,
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "Text description of a library (name, pitch, README excerpt, changelog, documentation)"
+            },
+            {
+              "type": "array",
+              "description": "Composite item combining multiple text descriptions",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "context",
+      "items"
+    ]
+  },
+  "input_maps": [
+    {
+      "$starlark": "input['items']"
+    }
+  ],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating TRACK RECORD - how long each library has been in active production use, release consistency, maintainer commitment, and ecosystem survival. Return a ranking of libraries from best to worst track record."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Evaluate these ' + str(len(input['items'])) + ' libraries by track record:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Best track record: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Best track record: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Insufficient data"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating VERSION STABILITY - semantic versioning adherence, breaking change frequency, API stability, and changelog discipline. Return which libraries show the strongest version discipline."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Evaluate these ' + str(len(input['items'])) + ' libraries by version stability:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Strongest version discipline: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strongest version discipline: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Cannot determine version stability"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluating BUG DENSITY AND RESPONSIVENESS - issue triage speed, resolution time, backlog health, maintainer communication, and security response. Identify which libraries show best bug handling."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Evaluate these ' + str(len(input['items'])) + ' libraries by bug handling:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Best bug handling: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Best bug handling: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Unclear bug handling patterns"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluating TEST COVERAGE AND CI/CD - comprehensiveness of test suites, test type diversity, CI/CD health, cross-platform testing, and testing culture. Identify which libraries demonstrate best testing discipline."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Evaluate these ' + str(len(input['items'])) + ' libraries by test coverage:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Best test coverage: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Best test coverage: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Similar test quality"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Cannot assess tests"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluating EDGE CASE HANDLING - null handling, concurrency safety, large dataset behavior, character encoding, boundary values, resource cleanup, and error message quality. Identify which libraries handle edge cases most robustly."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Evaluate these ' + str(len(input['items'])) + ' libraries by edge case handling:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Most robust edge case handling: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Most robust edge case handling: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Edge case robustness unclear"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluating PRODUCTION ADOPTION - quality of adopters, domain relevance, depth of integration, duration of adoption, public endorsements, and transitive trust from dependencies. Identify which libraries show strongest production vetting."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Evaluate these ' + str(len(input['items'])) + ' libraries by production adoption:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Strongest production adoption: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strongest production adoption: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Production adoption unclear"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Insufficient adoption data"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluating REGRESSION DISCIPLINE - whether bugs become regression tests, root cause documentation, pattern recognition, test suite growth, and preventing regressions. Identify which libraries demonstrate strongest learning culture."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Evaluate these ' + str(len(input['items'])) + ' libraries by regression discipline:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Strongest regression discipline: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Strongest regression discipline: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Regression discipline is similar"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Cannot assess learning culture"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert conducting a HOLISTIC PRODUCTION READINESS ASSESSMENT. Synthesize all dimensions: track record, version stability, bug responsiveness, test coverage, edge case handling, production adoption, and regression discipline. Consider fatal flaws, compensating strengths, reliability trajectory, and context fit. Which libraries would a prudent team trust for production in their specified context?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Context: ' + input['context'] + '. Determine overall production readiness of these ' + str(len(input['items'])) + ' libraries:'}, {'type': 'text', 'text': '\\n'.join([str(i+1) + '. ' + (lib[:50] if type(lib) == 'string' else '[multimodal]') for i, lib in enumerate(input['items'])])}]"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Most production-ready: Library 1"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Most production-ready: Library 2"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Both are production-ready"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Neither is sufficiently mature"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Readiness depends on specific requirements"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[1.0 / len(input['items'])] * len(input['items'])"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'context': input['context'], 'items': [item]} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'context': input[0]['context'], 'items': [sub['items'][0] for sub in input]}"
+  }
+}
